@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "godot-mcp": {
+      "command": "node",
+      "args": ["/Users/ilya/Documents/thirdparty/godot-mcp/build/index.js"]
+    }
+  }
+}

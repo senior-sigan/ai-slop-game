@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЗАКРОЙ РЕГУ! 🔥</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Press+Start+2P&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0f;
+    overflow: hidden;
+    font-family: 'Russo One', sans-serif;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  canvas {
+    display: block;
+  }
+
+  #ui-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #score-display {
+    position: fixed;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    color: #ff3333;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    z-index: 20;
+    text-shadow: 0 0 20px rgba(255,50,50,0.8);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  #score-display .score-num {
+    font-size: 32px;
+    display: block;
+    margin-top: 4px;
+  }
+
+  #timer-bar {
+    position: fixed;
+    bottom: 0; left: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #ff3333, #ff6600, #ffcc00);
+    z-index: 20;
+    transition: width 0.1s linear;
+    box-shadow: 0 0 15px rgba(255,50,50,0.6);
+  }
+
+  #lives-display {
+    position: fixed;
+    top: 20px; right: 20px;
+    font-size: 28px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  #combo-display {
+    position: fixed;
+    top: 20px; left: 20px;
+    color: #ffcc00;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    z-index: 20;
+    pointer-events: none;
+    text-shadow: 0 0 15px rgba(255,200,0,0.6);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  #start-screen, #game-over-screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    background: radial-gradient(ellipse at center, #1a0a0a 0%, #0a0a0f 70%);
+    pointer-events: all;
+  }
+
+  #start-screen h1 {
+    font-family: 'Press Start 2P', monospace;
+    color: #ff3333;
+    font-size: clamp(18px, 5vw, 42px);
+    text-shadow: 0 0 40px rgba(255,50,50,0.8), 0 0 80px rgba(255,50,50,0.4);
+    animation: pulse 1.5s ease-in-out infinite;
+    text-align: center;
+    line-height: 1.4;
+    padding: 0 20px;
+  }
+
+  #start-screen .subtitle {
+    color: #ff9966;
+    font-family: 'Russo One', sans-serif;
+    font-size: clamp(12px, 2.5vw, 18px);
+    margin-top: 30px;
+    opacity: 0.8;
+    text-align: center;
+    padding: 0 20px;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  #start-screen .start-btn, #game-over-screen .start-btn {
+    margin-top: 40px;
+    padding: 16px 48px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(12px, 2.5vw, 16px);
+    background: #ff3333;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    pointer-events: all;
+    text-transform: uppercase;
+    box-shadow: 0 0 30px rgba(255,50,50,0.5);
+    transition: all 0.2s;
+  }
+
+  #start-screen .start-btn:hover, #game-over-screen .start-btn:hover {
+    background: #ff5555;
+    transform: scale(1.05);
+    box-shadow: 0 0 50px rgba(255,50,50,0.8);
+  }
+
+  #game-over-screen {
+    display: none;
+  }
+
+  #game-over-screen h1 {
+    font-family: 'Press Start 2P', monospace;
+    color: #ff3333;
+    font-size: clamp(20px, 5vw, 48px);
+    text-shadow: 0 0 40px rgba(255,50,50,0.8);
+  }
+
+  #game-over-screen .final-score {
+    color: #ffcc00;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(14px, 3vw, 24px);
+    margin-top: 20px;
+    text-shadow: 0 0 20px rgba(255,200,0,0.6);
+  }
+
+  #game-over-screen .team-name {
+    color: #ff6644;
+    font-family: 'Russo One', sans-serif;
+    font-size: clamp(10px, 2vw, 14px);
+    margin-top: 30px;
+    opacity: 0.6;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .screen-shake {
+    animation: shake 0.15s ease-in-out;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translate(0); }
+    25% { transform: translate(-4px, 2px); }
+    50% { transform: translate(4px, -2px); }
+    75% { transform: translate(-2px, 4px); }
+  }
+
+  .howto {
+    color: #888;
+    font-size: clamp(9px, 1.8vw, 12px);
+    font-family: 'Press Start 2P', monospace;
+    margin-top: 20px;
+    text-align: center;
+    line-height: 2;
+    padding: 0 20px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="score-display">
+  РЕГИ ЗАКРЫТЫ
+  <span class="score-num" id="score-num">0</span>
+</div>
+
+<div id="lives-display" id="lives"></div>
+<div id="combo-display" id="combo"></div>
+<div id="timer-bar"></div>
+
+<div id="start-screen">
+  <h1>ЗАКРОЙ<br>РЕГУ! 🔥</h1>
+  <div class="subtitle">
+    Реги открываются! Кликай по ним, чтобы закрыть!<br>
+    Не дай регам заполнить экран!
+  </div>
+  <div class="howto">
+    🖱️ КЛИК = ЗАКРЫТЬ РЕГУ<br>
+    ❌ ПРОПУСТИЛ = ПОТЕРЯЛ ЖИЗНЬ<br>
+    🔥 КОМБО = БОЛЬШЕ ОЧКОВ
+  </div>
+  <button class="start-btn" onclick="startGame()">ЗАКРЫВАТЬ!</button>
+</div>
+
+<div id="game-over-screen">
+  <h1>РЕГА ОТКРЫТА!</h1>
+  <div class="final-score" id="final-score">0</div>
+  <div class="team-name">САНЯ НАДО РЕГУ ЗАКРЫТЬ</div>
+  <button class="start-btn" onclick="startGame()">ЕЩЁ РАЗ!</button>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Game state
+let regas = [];
+let particles = [];
+let score = 0;
+let combo = 0;
+let lives = 3;
+let gameRunning = false;
+let spawnTimer = 0;
+let spawnInterval = 2000;
+let difficulty = 1;
+let gameTime = 0;
+let screenFlash = 0;
+let bgParticles = [];
+
+// Background particles
+for (let i = 0; i < 50; i++) {
+  bgParticles.push({
+    x: Math.random() * 2000,
+    y: Math.random() * 2000,
+    size: Math.random() * 2 + 0.5,
+    speed: Math.random() * 0.3 + 0.1,
+    alpha: Math.random() * 0.3 + 0.1
+  });
+}
+
+const REGA_PHRASES = [
+  "РЕГА ОТКРЫТА!", "ЗАКРОЙ МЕНЯ!", "САНЯЯЯ!", "ААААА!",
+  "БЛИНБ!", "РЕГА!!!", "ПОМОГИТЕ!", "ОНА ОТКРЫТА!",
+  "НЕ УСПЕЕШЬ!", "Я РЕГА!", "ЗАКРОЙ!", "OPEN REG",
+  "РЕГААА!", "САНЯ ГДЕ?!", "АААААААА!", "БЫСТРЕЕ!",
+  "РЕГА x999", "НЕ ЗАКРОЕШЬ!", "КАРАУЛ!", "РЕГА LIVE"
+];
+
+const REGA_COLORS = [
+  { bg: '#ff2222', border: '#ff6644', text: '#fff' },
+  { bg: '#ff6600', border: '#ffaa33', text: '#fff' },
+  { bg: '#cc00ff', border: '#ee66ff', text: '#fff' },
+  { bg: '#ff0066', border: '#ff4499', text: '#fff' },
+  { bg: '#ff4400', border: '#ff7733', text: '#ffe' },
+];
+
+class Rega {
+  constructor() {
+    this.w = Math.random() * 80 + 120;
+    this.h = Math.random() * 40 + 70;
+    this.x = Math.random() * (W - this.w - 40) + 20;
+    this.y = Math.random() * (H - this.h - 100) + 60;
+    this.life = 3000 + Math.random() * 2000 - difficulty * 200;
+    this.life = Math.max(this.life, 1200);
+    this.maxLife = this.life;
+    this.phrase = REGA_PHRASES[Math.floor(Math.random() * REGA_PHRASES.length)];
+    this.color = REGA_COLORS[Math.floor(Math.random() * REGA_COLORS.length)];
+    this.scale = 0;
+    this.rotation = (Math.random() - 0.5) * 0.1;
+    this.shakeX = 0;
+    this.shakeY = 0;
+    this.dead = false;
+    this.missed = false;
+    this.closeAnim = 0;
+  }
+
+  update(dt) {
+    if (this.dead) {
+      this.closeAnim += dt * 5;
+      this.scale = Math.max(0, 1 - this.closeAnim);
+      return this.closeAnim >= 1;
+    }
+
+    this.scale = Math.min(1, this.scale + dt * 6);
+    this.life -= dt * 1000;
+
+    const urgency = 1 - (this.life / this.maxLife);
+    if (urgency > 0.7) {
+      this.shakeX = (Math.random() - 0.5) * urgency * 8;
+      this.shakeY = (Math.random() - 0.5) * urgency * 8;
+    }
+
+    if (this.life <= 0) {
+      this.missed = true;
+      return true;
+    }
+    return false;
+  }
+
+  draw(ctx) {
+    const s = this.scale;
+    if (s <= 0) return;
+
+    ctx.save();
+    ctx.translate(this.x + this.w/2 + this.shakeX, this.y + this.h/2 + this.shakeY);
+    ctx.rotate(this.rotation);
+    ctx.scale(s, s);
+    ctx.translate(-this.w/2, -this.h/2);
+
+    const urgency = 1 - (this.life / this.maxLife);
+
+    // Shadow
+    ctx.shadowColor = this.color.bg;
+    ctx.shadowBlur = 20 + urgency * 30;
+
+    // Window body
+    ctx.fillStyle = this.color.bg;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, this.w, this.h, 6);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Title bar
+    const grad = ctx.createLinearGradient(0, 0, this.w, 0);
+    grad.addColorStop(0, this.color.border);
+    grad.addColorStop(1, this.color.bg);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, this.w, 24, [6, 6, 0, 0]);
+    ctx.fill();
+
+    // Close button (X)
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(this.w - 22, 4, 16, 16);
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(this.w - 21, 5, 14, 14);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(this.w - 18, 8);
+    ctx.lineTo(this.w - 10, 16);
+    ctx.moveTo(this.w - 10, 8);
+    ctx.lineTo(this.w - 18, 16);
+    ctx.stroke();
+
+    // Text
+    ctx.fillStyle = this.color.text;
+    ctx.font = `bold ${Math.min(14, this.w / 10)}px 'Russo One', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(this.phrase, this.w/2, this.h/2 + 16);
+
+    // Title text
+    ctx.fillStyle = '#fff';
+    ctx.font = "bold 10px 'Russo One', sans-serif";
+    ctx.textAlign = 'left';
+    ctx.fillText('rega.exe', 6, 16);
+
+    // Life bar
+    const barW = this.w - 12;
+    const lifeRatio = Math.max(0, this.life / this.maxLife);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(6, this.h - 10, barW, 4);
+
+    const barColor = lifeRatio > 0.5 ? '#44ff44' : lifeRatio > 0.25 ? '#ffaa00' : '#ff2222';
+    ctx.fillStyle = barColor;
+    ctx.fillRect(6, this.h - 10, barW * lifeRatio, 4);
+
+    // Flashing border when urgent
+    if (urgency > 0.7 && Math.sin(Date.now() * 0.02) > 0) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, this.w, this.h, 6);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  contains(mx, my) {
+    return mx >= this.x && mx <= this.x + this.w &&
+           my >= this.y && my <= this.y + this.h;
+  }
+}
+
+class Particle {
+  constructor(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.vx = (Math.random() - 0.5) * 300;
+    this.vy = (Math.random() - 0.5) * 300;
+    this.life = 0.5 + Math.random() * 0.5;
+    this.maxLife = this.life;
+    this.size = Math.random() * 6 + 2;
+    this.color = color;
+  }
+
+  update(dt) {
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.vy += 400 * dt;
+    this.life -= dt;
+    return this.life <= 0;
+  }
+
+  draw(ctx) {
+    const alpha = this.life / this.maxLife;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = this.color;
+    ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// Floating score text
+let floatingTexts = [];
+class FloatingText {
+  constructor(x, y, text, color) {
+    this.x = x;
+    this.y = y;
+    this.text = text;
+    this.color = color;
+    this.life = 1;
+    this.vy = -80;
+  }
+  update(dt) {
+    this.y += this.vy * dt;
+    this.life -= dt * 1.5;
+    return this.life <= 0;
+  }
+  draw(ctx) {
+    ctx.globalAlpha = this.life;
+    ctx.fillStyle = this.color;
+    ctx.font = `bold ${16 + (1 - this.life) * 10}px 'Press Start 2P', monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(this.text, this.x, this.y);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function spawnRega() {
+  regas.push(new Rega());
+}
+
+function updateLives() {
+  document.getElementById('lives-display').textContent = '❤️'.repeat(Math.max(0, lives));
+}
+
+function updateScore() {
+  document.getElementById('score-num').textContent = score;
+}
+
+function updateCombo() {
+  const el = document.getElementById('combo-display');
+  if (combo > 1) {
+    el.textContent = `COMBO x${combo} 🔥`;
+    el.style.opacity = '1';
+    el.style.fontSize = `${Math.min(20, 11 + combo)}px`;
+  } else {
+    el.style.opacity = '0';
+  }
+}
+
+function handleClick(e) {
+  if (!gameRunning) return;
+
+  const mx = e.clientX || (e.touches && e.touches[0].clientX);
+  const my = e.clientY || (e.touches && e.touches[0].clientY);
+
+  // Check from top (last drawn) to bottom
+  for (let i = regas.length - 1; i >= 0; i--) {
+    if (regas[i].dead) continue;
+    if (regas[i].contains(mx, my)) {
+      // Close this rega!
+      regas[i].dead = true;
+      combo++;
+
+      const points = 10 * combo;
+      score += points;
+      updateScore();
+      updateCombo();
+
+      // Particles
+      for (let p = 0; p < 15; p++) {
+        particles.push(new Particle(
+          regas[i].x + regas[i].w/2,
+          regas[i].y + regas[i].h/2,
+          regas[i].color.bg
+        ));
+      }
+
+      // Floating score
+      floatingTexts.push(new FloatingText(
+        regas[i].x + regas[i].w/2,
+        regas[i].y,
+        `+${points}`,
+        combo > 3 ? '#ffcc00' : '#fff'
+      ));
+
+      // Screen flash
+      screenFlash = 0.15;
+
+      // Screen shake
+      document.body.classList.add('screen-shake');
+      setTimeout(() => document.body.classList.remove('screen-shake'), 150);
+
+      return;
+    }
+  }
+
+  // Missed click
+  combo = 0;
+  updateCombo();
+}
+
+canvas.addEventListener('click', handleClick);
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  handleClick(e);
+}, { passive: false });
+
+let lastTime = 0;
+
+function gameLoop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+
+  // Clear
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, W, H);
+
+  // BG particles
+  ctx.save();
+  bgParticles.forEach(p => {
+    p.y -= p.speed;
+    if (p.y < 0) { p.y = H; p.x = Math.random() * W; }
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = '#ff3333';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  if (!gameRunning) {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
+  gameTime += dt;
+  difficulty = 1 + gameTime / 15; // Increases over time
+
+  // Spawn regas
+  spawnTimer += dt * 1000;
+  const interval = Math.max(400, spawnInterval - difficulty * 120);
+  if (spawnTimer >= interval) {
+    spawnTimer = 0;
+    spawnRega();
+    // Sometimes spawn extra
+    if (difficulty > 3 && Math.random() < 0.3) spawnRega();
+    if (difficulty > 6 && Math.random() < 0.2) spawnRega();
+  }
+
+  // Update regas
+  for (let i = regas.length - 1; i >= 0; i--) {
+    const done = regas[i].update(dt);
+    if (done) {
+      if (regas[i].missed) {
+        lives--;
+        combo = 0;
+        updateLives();
+        updateCombo();
+        screenFlash = 0.3;
+
+        // Red flash particles
+        for (let p = 0; p < 20; p++) {
+          particles.push(new Particle(
+            regas[i].x + regas[i].w/2,
+            regas[i].y + regas[i].h/2,
+            '#ff0000'
+          ));
+        }
+
+        floatingTexts.push(new FloatingText(
+          regas[i].x + regas[i].w/2,
+          regas[i].y,
+          'ПРОПУЩЕНА!',
+          '#ff3333'
+        ));
+
+        if (lives <= 0) {
+          gameOver();
+        }
+      }
+      regas.splice(i, 1);
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    if (particles[i].update(dt)) particles.splice(i, 1);
+  }
+
+  // Update floating texts
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    if (floatingTexts[i].update(dt)) floatingTexts.splice(i, 1);
+  }
+
+  // Draw regas
+  regas.forEach(r => r.draw(ctx));
+
+  // Draw particles
+  particles.forEach(p => p.draw(ctx));
+
+  // Draw floating texts
+  floatingTexts.forEach(t => t.draw(ctx));
+
+  // Screen flash
+  if (screenFlash > 0) {
+    ctx.globalAlpha = screenFlash;
+    ctx.fillStyle = lives > 0 ? '#fff' : '#ff0000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    screenFlash -= dt * 2;
+  }
+
+  // Timer bar (shows difficulty)
+  const barWidth = Math.max(0, 100 - (difficulty - 1) * 8);
+  document.getElementById('timer-bar').style.width = barWidth + '%';
+
+  requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('game-over-screen').style.display = 'none';
+
+  regas = [];
+  particles = [];
+  floatingTexts = [];
+  score = 0;
+  combo = 0;
+  lives = 3;
+  gameTime = 0;
+  difficulty = 1;
+  spawnTimer = 0;
+  screenFlash = 0;
+  gameRunning = true;
+
+  updateScore();
+  updateLives();
+  updateCombo();
+}
+
+function gameOver() {
+  gameRunning = false;
+  document.getElementById('game-over-screen').style.display = 'flex';
+  document.getElementById('final-score').textContent = `ЗАКРЫТО РЕГ: ${score}`;
+}
+
+// Start the render loop
+requestAnimationFrame(gameLoop);
+
+// Polyfill roundRect
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, radii) {
+    let r = typeof radii === 'number' ? [radii,radii,radii,radii] :
+            Array.isArray(radii) ? radii.concat(Array(4-radii.length).fill(0)) : [0,0,0,0];
+    this.moveTo(x + r[0], y);
+    this.lineTo(x + w - r[1], y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r[1]);
+    this.lineTo(x + w, y + h - r[2]);
+    this.quadraticCurveTo(x + w, y + h, x + w - r[2], y + h);
+    this.lineTo(x + r[3], y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r[3]);
+    this.lineTo(x, y + r[0]);
+    this.quadraticCurveTo(x, y, x + r[0], y);
+    this.closePath();
+  };
+}
+</script>
+
+</body>
+</html>
