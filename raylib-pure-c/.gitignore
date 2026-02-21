@@ -1,0 +1,4 @@
+build
+.cache
+.playwright-mcp
+settings.local.json
